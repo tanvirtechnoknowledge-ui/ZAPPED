@@ -1,0 +1,3 @@
+# Files that should never be uploaded or shared
+.env
+node_modules/

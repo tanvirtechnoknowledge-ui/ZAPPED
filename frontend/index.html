@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZAPPED — Make boring pictures better</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,500;0,700;1,500;1,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ---------- COLOURS & BASICS ---------- */
+  :root {
+    --black:#0a0a0a; --card:#161616; --line:#2c2c2c; --white:#f5f5f5; --muted:#a5a5a5;
+    --silver:linear-gradient(135deg,#ffffff 0%,#d6d6d6 45%,#8f8f8f 100%);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { background:var(--black); color:var(--white); font-family:'Inter',sans-serif; overflow-x:hidden; }
+  a { color:inherit; text-decoration:none; }
+  .serif { font-family:'Bodoni Moda',serif; }
+
+  /* film grain */
+  body::after { content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; z-index:100;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  /* ---------- SHARED PIECES ---------- */
+  .tag { font-size:.8rem; letter-spacing:.32em; text-transform:uppercase; color:var(--white); margin-bottom:22px; }
+  h1, h2 { font-family:'Bodoni Moda',serif; font-weight:700; line-height:1.08; }
+  h1 { font-size:clamp(2.6rem,6vw,4.6rem); }
+  h2 { font-size:clamp(2.2rem,4.5vw,3.4rem); }
+  .shine { font-style:italic; font-weight:500; background:linear-gradient(90deg,#ffffff 0%,#9a9a9a 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .star { font-size:.45em; vertical-align:super; margin-left:4px; display:inline-block; animation:twinkle 2.5s ease-in-out infinite; }
+  @keyframes twinkle { 50% { opacity:.4; transform:scale(.7) rotate(45deg); } }
+  .lead { color:var(--muted); font-size:1.15rem; line-height:1.75; max-width:620px; margin:40px auto 44px; }
+
+  .pill { display:inline-block; padding:18px 40px; border-radius:999px; background:var(--silver); color:#111; border:none;
+    font-family:'Inter',sans-serif; font-weight:600; font-size:1.05rem; cursor:pointer;
+    box-shadow:0 8px 30px rgba(255,255,255,.08), inset 0 1px 0 #fff; transition:transform .3s, box-shadow .3s; }
+  .pill:hover { transform:translateY(-3px); box-shadow:0 14px 40px rgba(255,255,255,.2), inset 0 1px 0 #fff; }
+  .pill.ghost { background:transparent; color:var(--white); border:1px solid var(--line); box-shadow:none; }
+  .pill.ghost:hover { border-color:var(--white); }
+
+  section { padding:110px 6vw; text-align:center; }
+
+  /* fade in on scroll */
+  .reveal { opacity:0; transform:translateY(40px); transition:all .9s cubic-bezier(.2,.7,.2,1); }
+  .reveal.show { opacity:1; transform:none; }
+
+  /* ---------- TOP BAR ---------- */
+  nav { position:sticky; top:0; z-index:50; display:flex; justify-content:space-between; align-items:center;
+    padding:18px 4vw; background:rgba(10,10,10,.85); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); }
+  .logo { display:flex; align-items:center; gap:10px; font-family:'Bodoni Moda',serif; font-weight:500; font-size:1.9rem; letter-spacing:.04em; }
+  .logo svg { width:26px; transition:transform .4s; }
+  .logo:hover svg { transform:rotate(-12deg) scale(1.15); }
+  nav .pill { padding:13px 28px; font-size:.95rem; }
+
+  /* ---------- HERO ---------- */
+  .hero { padding-top:90px; position:relative; }
+  .btns { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+
+  .camera-wrap { position:relative; width:min(520px,100%); margin:70px auto 0; padding:50px 30px; perspective:900px; }
+  .camera { width:100%; cursor:pointer; transition:transform .15s ease-out; filter:drop-shadow(0 30px 50px rgba(0,0,0,.8)); }
+  .vf i { position:absolute; width:28px; height:28px; border:0 solid var(--white); opacity:.6; }
+  .vf i:nth-child(1) { top:0; left:0; border-top-width:2px; border-left-width:2px; border-top-left-radius:8px; }
+  .vf i:nth-child(2) { top:0; right:0; border-top-width:2px; border-right-width:2px; border-top-right-radius:8px; }
+  .vf i:nth-child(3) { bottom:0; left:0; border-bottom-width:2px; border-left-width:2px; border-bottom-left-radius:8px; }
+  .vf i:nth-child(4) { bottom:0; right:0; border-bottom-width:2px; border-right-width:2px; border-bottom-right-radius:8px; }
+  .rec { position:absolute; top:14px; left:40px; font-size:.75rem; letter-spacing:.3em; display:flex; align-items:center; gap:8px; }
+  .rec span { width:9px; height:9px; border-radius:50%; background:var(--white); animation:blink 1s infinite; }
+  .hint { font-size:.75rem; letter-spacing:.3em; color:var(--muted); text-transform:uppercase; animation:blink 2s infinite; margin-top:10px; }
+  @keyframes blink { 50% { opacity:.3; } }
+
+  .polaroid { position:absolute; width:140px; padding:10px 10px 34px; background:var(--white); border-radius:4px; box-shadow:0 20px 40px rgba(0,0,0,.6);
+    top:50%; left:50%; pointer-events:none; animation:drop 1.6s forwards; }
+  .polaroid div { height:120px; background:linear-gradient(135deg,#222,#777 60%,#ddd); }
+  .polaroid small { position:absolute; bottom:10px; left:0; right:0; text-align:center; color:#111; font-family:'Bodoni Moda',serif; font-style:italic; }
+  @keyframes drop {
+    0% { transform:translate(-50%,-50%) scale(.3); opacity:0; } 30% { opacity:1; }
+    100% { transform:translate(var(--x),var(--y)) scale(1) rotate(var(--r)); opacity:0; }
+  }
+  .flash { position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:90; }
+  .flash.go { animation:flash .6s ease-out; }
+  @keyframes flash { 0% { opacity:.9; } 100% { opacity:0; } }
+
+  /* ---------- MOVING TEXT ---------- */
+  .marquee { border-block:1px solid var(--line); overflow:hidden; padding:22px 0; }
+  .marquee div { display:flex; gap:60px; width:max-content; animation:scroll 28s linear infinite;
+    font-family:'Bodoni Moda',serif; font-style:italic; font-size:1.6rem; color:var(--muted); }
+  @keyframes scroll { to { transform:translateX(-50%); } }
+
+  /* ---------- SERVICES CARDS ---------- */
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:48px; max-width:1100px; margin:70px auto 0; text-align:left; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:32px; padding:52px 48px 56px;
+    transition:transform .4s, border-color .4s, box-shadow .4s; }
+  .card:hover { transform:translateY(-6px); border-color:#555; box-shadow:0 20px 50px rgba(0,0,0,.6); }
+  .icon { width:60px; height:60px; border-radius:50%; background:var(--silver); display:flex; align-items:center; justify-content:center;
+    box-shadow:inset 0 1px 0 #fff, 0 6px 20px rgba(0,0,0,.5); margin-bottom:40px; transition:transform .5s; }
+  .card:hover .icon { transform:rotate(-12deg) scale(1.08); }
+  .icon svg { width:30px; height:30px; stroke:#111; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .card h3 { font-size:1.6rem; font-weight:600; margin-bottom:20px; }
+  .card p { color:var(--muted); font-size:1.15rem; line-height:1.7; }
+
+  /* ---------- BEFORE / AFTER ---------- */
+  .compare { position:relative; max-width:1000px; margin:70px auto 0; aspect-ratio:2/1; overflow:hidden; border:1px solid var(--line);
+    border-radius:32px; cursor:ew-resize; touch-action:pan-y; user-select:none; }
+  .compare svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .compare .before { position:absolute; inset:0; clip-path:inset(0 50% 0 0); }
+  .compare .before svg { filter:blur(3px) contrast(.55) brightness(.75); }
+  .handle { position:absolute; top:0; bottom:0; left:50%; width:2px; background:var(--white); transform:translateX(-50%); pointer-events:none; }
+  .handle span { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:54px; height:54px; border-radius:50%;
+    background:var(--silver); color:#111; display:flex; align-items:center; justify-content:center; font-size:1.3rem; box-shadow:0 0 30px rgba(255,255,255,.3); }
+  .label { position:absolute; bottom:18px; font-size:.75rem; letter-spacing:.3em; padding:8px 16px; border-radius:999px; background:rgba(0,0,0,.65); }
+  .label.l { left:18px; } .label.r { right:18px; }
+
+  /* ---------- PHOTO BOOTH ---------- */
+  .strip-wrap { position:relative; width:250px; margin:60px auto 0; }
+  .strip { background:linear-gradient(180deg,#f7f7f7,#cfcfcf); padding:20px 20px 64px; border-radius:6px; display:grid; gap:14px;
+    box-shadow:0 40px 90px rgba(0,0,0,.7); transform:rotate(-2deg); transition:transform .5s; }
+  .strip-wrap:hover .strip { transform:rotate(0) scale(1.03); }
+  .frame { height:170px; background:linear-gradient(135deg,#7a7a7a,#3c3c3c); transition:filter .4s; }
+  .frame:hover { filter:brightness(1.3); }
+  .strip-wrap small { position:absolute; bottom:22px; left:0; right:0; color:#333; font-family:'Bodoni Moda',serif; font-style:italic; }
+  .sticker { position:absolute; top:-60px; right:-70px; width:140px; height:140px; border-radius:50%; background:var(--silver);
+    border:3px solid #111; box-shadow:0 0 50px rgba(255,255,255,.25); z-index:2; }
+  .sticker svg { width:100%; height:100%; animation:spin 14s linear infinite; }
+  .sticker text { font-family:'Inter',sans-serif; font-weight:600; font-size:11px; letter-spacing:2px; fill:#111; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* ---------- FOR EVERYONE ---------- */
+  .everyone h2 { font-size:clamp(3rem,10vw,8rem); line-height:1; }
+  .everyone h2 span { color:transparent; -webkit-text-stroke:1px var(--white); }
+
+  /* ---------- FOOTER ---------- */
+  footer { border-top:1px solid var(--line); padding:90px 6vw 30px; }
+  .foot-grid { display:grid; grid-template-columns:1.6fr 1fr 1fr 2fr; gap:40px; max-width:1100px; margin:0 auto; }
+  .foot-brand p { color:var(--muted); line-height:1.7; margin:22px 0 28px; max-width:330px; }
+  .foot-col h4 { font-size:.8rem; font-weight:500; letter-spacing:.3em; text-transform:uppercase; margin-bottom:24px; }
+  .foot-col a { display:block; width:fit-content; color:var(--muted); margin-bottom:14px; transition:color .3s, transform .3s; }
+  .foot-col a:hover { color:var(--white); transform:translateX(5px); }
+  .contact a { white-space:nowrap; font-size:.9rem; }
+  .foot-big { font-family:'Bodoni Moda',serif; font-weight:700; font-size:clamp(4rem,17vw,14rem); text-align:center; line-height:1;
+    color:transparent; -webkit-text-stroke:1px #3a3a3a; margin:80px 0 24px; user-select:none; transition:-webkit-text-stroke-color .6s; }
+  .foot-big:hover { -webkit-text-stroke-color:#bbb; }
+  .foot-bottom { display:flex; justify-content:space-between; align-items:center; gap:16px; max-width:1100px; margin:0 auto;
+    padding-top:24px; border-top:1px solid var(--line); color:var(--muted); font-size:.85rem; }
+  .top-btn { background:none; border:1px solid var(--line); color:var(--white); border-radius:999px; padding:10px 20px; cursor:pointer;
+    font-family:inherit; transition:border-color .3s; }
+  .top-btn:hover { border-color:var(--white); }
+
+  /* Lightning Z logo mark */
+  .zmark { width:34px; height:34px; transition:transform .4s; }
+  .logo:hover .zmark { transform:rotate(-10deg) scale(1.12); }
+
+  /* ---------- ZAPPIFIED CHAT ---------- */
+  .chat-btn { position:fixed; right:28px; bottom:28px; width:66px; height:66px; border-radius:50%; background:var(--silver); border:none; cursor:pointer;
+    z-index:60; display:flex; align-items:center; justify-content:center; box-shadow:0 0 40px rgba(255,255,255,.28), inset 0 1px 0 #fff; transition:transform .3s; }
+  .chat-btn:hover { transform:scale(1.1) rotate(-10deg); }
+  .chat-btn svg { width:30px; stroke:#111; fill:none; stroke-width:1.8; stroke-linejoin:round; }
+  .chat { position:fixed; right:28px; bottom:110px; width:350px; max-width:calc(100vw - 32px); background:var(--card); border:1px solid var(--line);
+    border-radius:24px; overflow:hidden; z-index:60; opacity:0; transform:translateY(20px) scale(.96); pointer-events:none; transition:all .35s;
+    box-shadow:0 30px 60px rgba(0,0,0,.6); }
+  .chat.open { opacity:1; transform:none; pointer-events:auto; }
+  .chat-top { padding:18px 22px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+  .chat-top b { font-family:'Bodoni Moda',serif; letter-spacing:.12em; }
+  .chat-top small { display:block; color:var(--muted); font-size:.75rem; margin-top:4px; }
+  .chat-top button { background:none; border:none; color:var(--muted); font-size:1.4rem; cursor:pointer; }
+  .msgs { height:260px; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:12px; }
+  .msg { overflow-wrap:anywhere; padding:12px 16px; max-width:85%; font-size:.92rem; line-height:1.5; border-radius:18px; animation:pop .3s; }
+  .msg.bot { background:#222; align-self:flex-start; border-bottom-left-radius:4px; }
+  .msg.me { background:var(--silver); color:#111; align-self:flex-end; border-bottom-right-radius:4px; }
+  @keyframes pop { from { opacity:0; transform:translateY(8px); } }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:none; color:var(--white);
+    font-family:inherit; font-size:.8rem; cursor:pointer; transition:border-color .3s, background .3s; }
+  .chip:hover { border-color:var(--white); background:#1f1f1f; }
+  .typing span { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--muted); margin:0 2px; animation:dot 1s infinite; }
+  .typing span:nth-child(2) { animation-delay:.2s; }
+  .typing span:nth-child(3) { animation-delay:.4s; }
+  @keyframes dot { 50% { opacity:.2; transform:translateY(-3px); } }
+  .chat form { display:flex; gap:8px; padding:12px; border-top:1px solid var(--line); }
+  .chat input { flex:1; padding:12px 16px; border-radius:999px; background:#0f0f0f; border:1px solid var(--line); color:var(--white); font-family:inherit; outline:none; }
+  .chat form button { width:44px; border-radius:50%; background:var(--silver); border:none; cursor:pointer; font-size:1.1rem; }
+
+  /* round cursor */
+  .cursor { position:fixed; top:0; left:0; width:34px; height:34px; border:1px solid var(--white); border-radius:50%; pointer-events:none;
+    z-index:95; mix-blend-mode:difference; transition:width .25s, height .25s, background .25s; transform:translate(-50%,-50%); }
+  .cursor.big { width:70px; height:70px; background:var(--white); }
+  @media (hover:none) { .cursor { display:none; } }
+
+  /* ---------- PHONE SIZE ---------- */
+  @media (max-width:760px) {
+    .cards { grid-template-columns:1fr; gap:24px; }
+    .card { padding:40px 32px; }
+    .sticker { width:110px; height:110px; right:-40px; }
+    .foot-grid { grid-template-columns:1fr 1fr; }
+    .foot-brand, .contact { grid-column:1 / -1; }
+    .foot-bottom { flex-direction:column; text-align:center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="flash" id="flash"></div>
+
+<!-- TOP BAR -->
+<nav>
+  <a href="#" class="logo">
+    <svg class="zmark" viewBox="0 0 75 73"><defs><linearGradient id="zgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#8f8f8f"/></linearGradient></defs>
+      <polygon points="0,0 75,0 33,36 57,36 5,73 25,44 0,44 40,12 0,12" fill="url(#zgrad)"/></svg>
+    ZAPPED
+  </a>
+  <a href="#services" class="pill">Get started</a>
+</nav>
+
+<!-- HERO -->
+<header class="hero section">
+  <section class="reveal" style="padding:0 6vw">
+    <div class="tag">Photo studio, online</div>
+    <h1>Make boring pictures<br><span class="shine">better.</span><span class="star">✦</span></h1>
+    <p class="lead">Something feels slightly off with your photo? ZAPPED fixes it. Edit, clean up backgrounds, step into a vintage photo booth, or create new images from a few words.</p>
+    <div class="btns">
+      <a href="#services" class="pill">Start editing</a>
+      <a href="#booth" class="pill ghost">Photo booth</a>
+    </div>
+
+    <div class="camera-wrap" id="cameraWrap">
+      <div class="vf"><i></i><i></i><i></i><i></i></div>
+      <div class="rec"><span></span>REC</div>
+      <svg class="camera" id="camera" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2a2a"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient>
+          <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#8f8f8f"/></linearGradient></defs>
+        <rect x="60" y="40" width="80" height="34" rx="8" fill="url(#chrome)"/>
+        <rect x="280" y="48" width="50" height="26" rx="6" fill="url(#chrome)"/>
+        <rect x="20" y="70" width="360" height="210" rx="28" fill="url(#body)" stroke="#555" stroke-width="2"/>
+        <circle cx="200" cy="175" r="90" fill="url(#chrome)"/>
+        <circle cx="200" cy="175" r="78" fill="#0a0a0a"/>
+        <circle cx="200" cy="175" r="58" fill="#151515" stroke="#5a5a5a" stroke-width="1.5"/>
+        <circle cx="200" cy="175" r="38" fill="#050505" stroke="#8a8a8a" stroke-width="1"/>
+        <circle cx="200" cy="175" r="14" fill="#2a2a2a"/>
+        <circle cx="182" cy="157" r="9" fill="#fff" opacity=".8"/>
+        <circle cx="218" cy="195" r="4" fill="#fff" opacity=".35"/>
+        <circle cx="340" cy="105" r="8" fill="url(#chrome)"/>
+        <text x="44" y="104" fill="#8a8a8a" font-family="Bodoni Moda, serif" font-size="13" letter-spacing="4">ZAPPED</text>
+      </svg>
+      <div class="hint">Click the camera</div>
+    </div>
+  </section>
+</header>
+
+<!-- MOVING TEXT -->
+<div class="marquee"><div>
+  <span>Edit ✦</span><span>Remove backgrounds ✦</span><span>Photo booth ✦</span><span>Generate images ✦</span>
+  <span>Edit ✦</span><span>Remove backgrounds ✦</span><span>Photo booth ✦</span><span>Generate images ✦</span>
+</div></div>
+
+<!-- SERVICES -->
+<section id="services">
+  <div class="reveal">
+    <div class="tag">What we do</div>
+    <h2>Four ways to zap<span class="star">✦</span></h2>
+  </div>
+  <div class="cards">
+    <div class="card reveal">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
+      <h3>Photo editing</h3><p>Give a short instruction and we make your photo look professional.</p>
+    </div>
+    <div class="card reveal">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M20 3L10 13"/><path d="M10 13l-3 1-3 6 6-3 1-3"/><path d="M5.5 17.5l1 1"/></svg></div>
+      <h3>Background clean-up</h3><p>Remove unwanted people and objects from behind you.</p>
+    </div>
+    <div class="card reveal">
+      <div class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13.5" r="3.5"/></svg></div>
+      <h3>Online photo booth</h3><p>Real photo-booth strips with that vintage, aesthetic feel.</p>
+    </div>
+    <div class="card reveal">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 004-4c0-4.5-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></div>
+      <h3>Image generation</h3><p>Type a few words and watch your idea come to life.</p>
+    </div>
+  </div>
+</section>
+
+<!-- BEFORE / AFTER SLIDER -->
+<section id="compare-section">
+  <div class="reveal">
+    <div class="tag">Before &amp; after</div>
+    <h2>See the <span class="shine">difference.</span></h2>
+    <p class="lead" style="margin-bottom:0">Move across the picture. Left is before ZAPPED, right is after: sharper, and the clutter is gone.</p>
+  </div>
+  <div class="compare reveal" id="compare">
+    <svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice">
+      <rect width="800" height="400" fill="#1c1c1c"/><circle cx="600" cy="120" r="60" fill="#e8e8e8"/>
+      <polygon points="0,400 0,260 160,160 300,270 450,140 620,280 800,200 800,400" fill="#3a3a3a"/>
+      <polygon points="0,400 0,320 220,250 420,330 640,260 800,320 800,400" fill="#0e0e0e"/>
+      <circle cx="360" cy="230" r="22" fill="#f5f5f2"/><path d="M320 400Q322 270 360 262Q398 270 400 400Z" fill="#f5f5f2"/>
+    </svg>
+    <div class="before" id="before">
+      <svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice">
+        <rect width="800" height="400" fill="#1c1c1c"/><circle cx="600" cy="120" r="60" fill="#e8e8e8"/>
+        <polygon points="0,400 0,260 160,160 300,270 450,140 620,280 800,200 800,400" fill="#3a3a3a"/>
+        <polygon points="0,400 0,320 220,250 420,330 640,260 800,320 800,400" fill="#0e0e0e"/>
+        <g fill="#777"><rect x="150" y="230" width="8" height="170"/><rect x="120" y="222" width="70" height="12"/><rect x="230" y="320" width="50" height="80"/></g>
+        <circle cx="360" cy="230" r="22" fill="#f5f5f2"/><path d="M320 400Q322 270 360 262Q398 270 400 400Z" fill="#f5f5f2"/>
+      </svg>
+    </div>
+    <div class="handle" id="handle"><span>⟷</span></div>
+    <div class="label l">BEFORE</div><div class="label r">AFTER</div>
+  </div>
+</section>
+
+<!-- PHOTO BOOTH -->
+<section id="booth">
+  <div class="reveal">
+    <div class="tag">The photo booth</div>
+    <h2>Strike a pose.<br><span class="shine">Four frames.</span><span class="star">✦</span></h2>
+    <p class="lead">Classic film tones, soft grain and the strip you remember, right in your browser.</p>
+    <button class="pill" id="boothBtn">Open the booth</button>
+  </div>
+  <div class="strip-wrap reveal">
+    <div class="sticker">
+      <svg viewBox="0 0 140 140"><defs><path id="ring" d="M70,70 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/></defs>
+        <text><textPath href="#ring" textLength="272">100% ZAPPED ✦ 100% ZAPPED ✦</textPath></text></svg>
+    </div>
+    <div class="strip"><div class="frame"></div><div class="frame"></div><div class="frame"></div><div class="frame"></div></div>
+    <small>zapped ✦</small>
+  </div>
+</section>
+
+<!-- FOR EVERYONE -->
+<section class="everyone reveal" style="border-top:1px solid var(--line)">
+  <div class="tag">Who it's for</div>
+  <h2>For <span>everyone.</span></h2>
+  <p class="lead">Anyone, anywhere in the world, who wants their photos to look professional, or wants to bring an idea to life.</p>
+  <a href="#services" class="pill">Get started</a>
+</section>
+
+<footer>
+  <div class="foot-grid">
+    <div class="foot-brand">
+      <a href="#" class="logo">
+        <svg class="zmark" viewBox="0 0 75 73"><polygon points="0,0 75,0 33,36 57,36 5,73 25,44 0,44 40,12 0,12" fill="url(#zgrad)"/></svg>
+        ZAPPED
+      </a>
+      <p>Make boring pictures better. Edit, clean up, pose and create, all in one place.</p>
+      <a href="#services" class="pill">Get started</a>
+    </div>
+    <div class="foot-col">
+      <h4>Services</h4>
+      <a href="#services">Photo editing</a>
+      <a href="#services">Background clean-up</a>
+      <a href="#booth">Photo booth</a>
+      <a href="#services">Image generation</a>
+    </div>
+    <div class="foot-col">
+      <h4>Explore</h4>
+      <a href="#compare-section">Before &amp; after</a>
+      <a href="#booth">Strike a pose</a>
+      <a href="#" id="footChat">Chat with ZAPPIFIED</a>
+    </div>
+    <div class="foot-col contact">
+      <h4>Contact</h4>
+      <a href="mailto:hareem.shahid.13101@learningalliance.edu.pk">Email : hareem.shahid.13101@learningalliance.edu.pk</a>
+      <a href="#" onclick="return false">Number : ***********</a>
+    </div>
+  </div>
+
+  <div class="foot-big">ZAPPED</div>
+
+  <div class="foot-bottom">
+    <span>© <span id="year"></span> ZAPPED. Black &amp; white. Always sharp.</span>
+    <button class="top-btn" id="topBtn">Back to top ↑</button>
+  </div>
+</footer>
+
+<!-- ZAPPIFIED CHAT -->
+<button class="chat-btn" id="chatBtn" aria-label="Open chat">
+  <svg viewBox="0 0 24 28"><path d="M14 1L2 16h9l-2 11 13-16h-9z"/></svg>
+</button>
+<div class="chat" id="chat">
+  <div class="chat-top">
+    <div><b>ZAPPIFIED</b><small>Your ZAPPED helper</small></div>
+    <button id="chatClose" aria-label="Close chat">×</button>
+  </div>
+  <div class="msgs" id="msgs">
+    <div class="msg bot">Hi! I'm ZAPPIFIED. Ask me anything about ZAPPED.</div>
+    <div class="chips" id="chips">
+      <button class="chip">What can you do?</button>
+      <button class="chip">Photo booth</button>
+      <button class="chip">Prices</button>
+      <button class="chip">Contact</button>
+    </div>
+  </div>
+  <form id="chatForm">
+    <input id="chatInput" placeholder="Type a message..." autocomplete="off">
+    <button type="submit" aria-label="Send">→</button>
+  </form>
+</div>
+
+<script>
+  // 1. Camera gently tilts toward your mouse
+  const camera = document.getElementById('camera');
+  document.addEventListener('mousemove', e => {
+    const x = (e.clientX / innerWidth - .5) * 20;
+    const y = (e.clientY / innerHeight - .5) * -20;
+    camera.style.transform = `rotateY(${x}deg) rotateX(${y}deg)`;
+  });
+
+  // 2. Flash + polaroid when the camera is clicked
+  const flash = document.getElementById('flash');
+  function snap() { flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go'); }
+  camera.addEventListener('click', () => {
+    snap();
+    const p = document.createElement('div');
+    p.className = 'polaroid';
+    p.innerHTML = '<div></div><small>zapped!</small>';
+    p.style.setProperty('--x', (Math.random() * 200 - 170) + 'px');
+    p.style.setProperty('--y', (Math.random() * 120 + 40) + 'px');
+    p.style.setProperty('--r', (Math.random() * 30 - 15) + 'deg');
+    document.getElementById('cameraWrap').appendChild(p);
+    setTimeout(() => p.remove(), 1700);
+  });
+  document.getElementById('boothBtn').addEventListener('click', snap);
+
+  // 3. Things fade in as you scroll
+  const io = new IntersectionObserver(items => items.forEach(i => {
+    if (i.isIntersecting) i.target.classList.add('show');
+  }), { threshold: .15 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  // 4. ZAPPIFIED chat (looks only for now — not connected to AI yet)
+  const chat = document.getElementById('chat');
+  document.getElementById('chatBtn').onclick = () => chat.classList.toggle('open');
+  document.getElementById('chatClose').onclick = () => chat.classList.remove('open');
+  // ZAPPIFIED's ready answers. It looks for these words in your message.
+  // To add a new answer: copy one line and change the words and the reply.
+  const answers = [
+    { words: ['price', 'cost', 'how much', 'pay', 'fee', 'charge'], reply: "Prices aren't listed yet. Email hareem.shahid.13101@learningalliance.edu.pk and we'll let you know." },
+    { words: ['what can', 'help', 'services', 'do you do'], reply: 'I can tell you about our 4 tools: photo editing, background clean-up, the online photo booth and image generation. What would you like to know?' },
+    { words: ['booth', 'strip', 'pose'], reply: 'Our online photo booth takes 4 photos and turns them into a vintage photo strip, just like a real booth.' },
+    { words: ['background', 'remove', 'clean', 'unwanted'], reply: 'Background clean-up removes unwanted people and objects from behind you, so only the good stuff stays.' },
+    { words: ['generate', 'create', 'imagine', 'make an image'], reply: 'Image generation turns a few words into a brand-new picture. Just describe your idea!' },
+    { words: ['edit', 'better', 'fix', 'enhance'], reply: 'Photo editing makes your picture look professional. Give a short instruction and ZAPPED does the rest.' },
+    { words: ['contact', 'email', 'phone', 'number', 'reach'], reply: 'You can email us at hareem.shahid.13101@learningalliance.edu.pk.' },
+    { words: ['who', 'about', 'zapped'], reply: 'ZAPPED is a website for everyone that makes boring pictures better: edit, clean up, pose and create.' },
+    { words: ['thank', 'thanks', 'thx'], reply: "You're welcome! Anything else?" },
+    { words: ['hi', 'hello', 'hey', 'salam'], reply: 'Hey there! Ask me about editing, the photo booth, image generation or how to contact us.' }
+  ];
+  function findReply(text) {
+    const t = text.toLowerCase();
+    for (const a of answers) {
+      // "\b" means the word must start at the beginning of a word (so "hi" won't match inside "this")
+      if (a.words.some(w => new RegExp('\\b' + w).test(t))) return a.reply;
+    }
+    return "Sorry, I don't know that one yet. I can help with editing, background clean-up, the photo booth, image generation or contact info.";
+  }
+
+  function ask(text) {
+    addMsg(text, 'me');
+    const typing = document.createElement('div');
+    typing.className = 'msg bot typing';
+    typing.innerHTML = '<span></span><span></span><span></span>';
+    document.getElementById('msgs').appendChild(typing);
+    setTimeout(() => { typing.remove(); addMsg(findReply(text), 'bot'); }, 700);
+  }
+
+  document.getElementById('chatForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    ask(text);
+  });
+  document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => ask(c.textContent)));
+  function addMsg(text, who) {
+    const m = document.createElement('div');
+    m.className = 'msg ' + who;
+    m.textContent = text;
+    const box = document.getElementById('msgs');
+    box.appendChild(m);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  // Footer: this year, back-to-top button, and chat link
+  document.getElementById('year').textContent = new Date().getFullYear();
+  document.getElementById('topBtn').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+  document.getElementById('footChat').onclick = e => { e.preventDefault(); chat.classList.add('open'); };
+
+  // 5. Before / after slider
+  const compare = document.getElementById('compare');
+  function slide(x) {
+    const r = compare.getBoundingClientRect();
+    const p = Math.min(100, Math.max(0, (x - r.left) / r.width * 100));
+    document.getElementById('before').style.clipPath = `inset(0 ${100 - p}% 0 0)`;
+    document.getElementById('handle').style.left = p + '%';
+  }
+  compare.addEventListener('pointermove', e => slide(e.clientX));
+  compare.addEventListener('pointerdown', e => slide(e.clientX));
+
+  // 6. Round cursor that follows the mouse and grows over buttons
+  const cursor = document.createElement('div');
+  cursor.className = 'cursor';
+  document.body.appendChild(cursor);
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+  });
+  document.querySelectorAll('a, button, .camera, .card').forEach(el => {
+    el.addEventListener('mouseenter', () => cursor.classList.add('big'));
+    el.addEventListener('mouseleave', () => cursor.classList.remove('big'));
+  });
+</script>
+</body>
+</html>
